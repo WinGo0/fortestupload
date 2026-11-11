@@ -57,6 +57,18 @@ const STAGE_TEMPLATES = [
     stageOrder: 1,
     params: [
       {
+        paramCode:
+          "1-PT-102-P101-超长参数名称显示测试数据用于验证提示框换行与宽度",
+        paramName: "超长参数名称显示测试数据",
+        paramUnit: "MPa",
+        baseline: 16.2,
+        amplitude: 0.3,
+        lowerLimit: 15.6,
+        upperLimit: 17.2,
+        hasAlarm: false,
+        decimals: 2,
+      },
+      {
         paramCode: "1-TE-101",
         paramName: "主蒸汽温度",
         paramUnit: "℃",
