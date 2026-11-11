@@ -4,6 +4,19 @@
     v-loading="chartLoading"
     element-loading-background="rgba(0,0,0,0.5)"
   >
+    <el-tooltip
+      v-if="isTrendMode"
+      effect="dark"
+      placement="top"
+      content="纵轴按每个参数在你当前时间段内的最小值与最大值换算"
+    >
+      <el-icon
+        :size="14"
+        style="position: absolute; top: 10px; left: 112px; z-index: 10; color: #909399; cursor: help"
+      >
+        <InfoFilled />
+      </el-icon>
+    </el-tooltip>
     <!-- <ECharts ref="echartsRef" :option="chartOption" :resize="false" /> -->
     <div ref="echartsRef" class="chart" :style="echartsStyle"></div>
     <div v-if="$slots.header" class="echart-header">
@@ -28,6 +41,7 @@ import {
 } from "vue";
 import type { Ref } from "vue";
 import * as echarts from "echarts";
+import { InfoFilled } from "@element-plus/icons-vue";
 import { isNil, isEqual } from "lodash";
 import dayjs from "dayjs";
 // import { ECOption } from "./config";
@@ -210,7 +224,7 @@ const leftAxisCount = computed(() =>
 );
 
 const gridLeft = computed(() =>
-  Math.max(minGridLeft, leftAxisCount.value * yAxisSpace),
+  Math.max(minGridLeft, leftAxisCount.value * yAxisSpace - 180),
 );
 
 const gridRight = computed(() => (hasMainAxis.value ? yAxisSpace : 30));
