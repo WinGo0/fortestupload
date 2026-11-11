@@ -1,8 +1,8 @@
 <template>
   <div class="monitor-wrap" @click="closeContextMenu">
-    <div class="monitor-title">{{ vcConfigName }} 监控页面</div>
+    <div class="monitor-title">{{ vcConfigName }} 参数趋势图对比</div>
     <div class="container-chart" v-loading="chartLoading">
-      <StackedLineGraph
+      <ParamTrendCompareChart
         ref="chartRef"
         v-if="!chartLoading"
         :data="timeDataList"
@@ -11,9 +11,19 @@
         :selectedParamCodes="selectedParamCodes"
         :mainAxisMin="referenceAxisMin"
         :mainAxisMax="referenceAxisMax"
+        :mode="chartMode"
         class="line-graph"
       >
         <template #header>
+          <el-radio-group
+            :model-value="chartMode"
+            size="small"
+            class="chart-operate0"
+            @change="handleModeChange"
+          >
+            <el-radio-button value="trend">趋势对比</el-radio-button>
+            <el-radio-button value="raw">原始值</el-radio-button>
+          </el-radio-group>
           <el-select
             v-model="programId"
             placeholder="查询范围"
@@ -83,7 +93,7 @@
             />
           </el-select>
         </template> -->
-      </StackedLineGraph>
+      </ParamTrendCompareChart>
       <div v-if="!timeDataList || !timeDataList.length" class="empty">
         <div class="empty-container">
           <!-- 原项目图片资源不存在，先注释： -->
@@ -93,98 +103,65 @@
       </div>
     </div>
     <div class="table" ref="tabContainer">
-      <el-tabs v-model="activeName">
-        <el-tab-pane label="参数列表" name="first">
-          <el-collapse
-            v-if="paramList.length"
-            class="dark-collapse-wrap"
-            v-model="activeStage"
-            accordion
-            expand-icon-position="left"
-            @change="handleCollapseChange"
+      <div class="param-list-title">参数清单</div>
+      <div class="compare-toolbar">
+        <el-select
+          v-model="pendingParamCodes"
+          multiple
+          filterable
+          clearable
+          collapse-tags
+          placeholder="选择要添加对比的参数"
+          class="compare-select"
+        >
+          <el-option
+            v-for="item in paramList"
+            :key="item.paramCode"
+            :label="`${item.paramCode} ${item.paramName || ''}`"
+            :value="item.paramCode"
+            :disabled="comparisonParamCodes.includes(item.paramCode)"
+          />
+        </el-select>
+        <el-button type="primary" @click="handleAddComparisonParams">
+          添加参数对比
+        </el-button>
+        <span class="compare-count">
+          已添加 {{ comparisonParamCodes.length }}/20，图表显示
+          {{ selectedParamCodes.length }}/5
+        </span>
+      </div>
+      <div class="compare-title">对比参数</div>
+      <div v-if="comparisonParams.length" class="system-list compare-list">
+        <div
+          v-for="item in comparisonParams"
+          :key="item.paramCode"
+          class="compare-item"
+        >
+          <div
+            :class="[
+              'mosaic-box',
+              selectedParamCodes.includes(item.paramCode)
+                ? 'mosaic-box-selected'
+                : 'mosaic-box-unselected',
+            ]"
+            :title="item.paramName || item.paramCode"
+            @click="toggleComparisonParam(item.paramCode)"
+            @contextmenu.prevent="showContextMenu($event, item, true)"
           >
-            <el-collapse-item
-              v-for="(stage, index) in stagedParamList"
-              :title="`第${stage.stageOrder}阶段`"
-              :name="stage.stageOrder"
-              :key="index"
-            >
-              <div class="system-list" v-if="stage.params.length">
-                <template v-for="item in stage.params" :key="item.id">
-                  <el-tooltip
-                    v-if="item.paramName"
-                    effect="light"
-                    placement="top"
-                    :content="item.paramName"
-                  >
-                    <div
-                      :class="getVcMosaicStatus(item)"
-                      @click="handleSelectParamBox(item)"
-                      @contextmenu.prevent="
-                        (e) => showContextMenu(e, item, true)
-                      "
-                    >
-                      <div class="system-desc">
-                        <div class="main-desc">
-                          {{ item.paramCode }}
-                        </div>
-                        <div
-                          v-if="item.paramName !== item.paramCode"
-                          class="vice-desc"
-                        >
-                          {{ item.paramName }}
-                        </div>
-                      </div>
-                    </div>
-                  </el-tooltip>
-                  <div
-                    v-else
-                    :class="getVcMosaicStatus(item)"
-                    @click="handleSelectParamBox(item)"
-                    @contextmenu.prevent="(e) => showContextMenu(e, item, true)"
-                  >
-                    <div class="system-desc">
-                      <div class="main-desc">
-                        {{ item.paramCode }}
-                      </div>
-                      <div
-                        v-if="item.paramName !== item.paramCode"
-                        :title="item.paramName"
-                        class="vice-desc"
-                      >
-                        {{ item.paramName }}
-                      </div>
-                    </div>
-                  </div>
-                </template>
-                <!-- 原项目 ContextMenu 组件不存在，先注释： -->
-                <!-- <ContextMenu
-                  v-if="showMenu"
-                  :items="menuItems"
-                  :position="menuPosition"
-                  @close="closeContextMenu"
-                /> -->
-              </div>
-            </el-collapse-item>
-          </el-collapse>
-          <div class="empty system-list-empty" v-else>
-            <div class="empty-container">
-              <!-- 原项目图片资源不存在，先注释： -->
-              <!-- <img src="@/assets/image/iconEmpty.svg" alt="暂无数据" /> -->
-              <p>暂无数据</p>
-            </div>
+            {{ item.paramCode }}
           </div>
-        </el-tab-pane>
-        <el-tab-pane label="报警记录" name="second">
-          <!-- 原项目 AlarmList 组件不存在，先注释： -->
-          <!-- <AlarmList
-            v-if="activeName === 'second'"
-            :programId="programId"
-            :paramCodes="paramCodes"
-            :timeOptions="timeOptions!"
-          /> -->
-        </el-tab-pane>
-      </el-tabs>
+          <div class="compare-range">
+            <span>
+              {{ chartMode === "trend" ? "0%=" : "最小值="
+              }}{{ formatRangeValue(item.min, item.paramUnit) }}
+            </span>
+            <span>
+              {{ chartMode === "trend" ? "100%=" : "最大值="
+              }}{{ formatRangeValue(item.max, item.paramUnit) }}
+            </span>
+          </div>
+        </div>
+      </div>
     </div>
     <ContextMenu
       v-if="showMenu"
@@ -338,7 +315,7 @@ import {
   onMounted,
   ref,
 } from "vue";
-import { groupBy, orderBy, values, map, isEqual } from "lodash";
+import { groupBy, orderBy, values, map, isEqual, isNil } from "lodash";
 // import { downLoadFileByUrl } from "@/utils";
 // import AlarmList from "./components/alarmList.vue";
 import {
@@ -358,6 +335,7 @@ import ContextMenu from "@/components/contextMenu.vue";
 type ParamsTimeData = any;
 type RegulationParamsList = any;
 type FormDetailData = any;
+type ChartMode = "trend" | "raw";
 
 // 原项目 refresh 组合式函数不存在，先留空，避免初始化时报错。
 const useRefreshRequest = () => undefined;
@@ -370,8 +348,8 @@ const downLoadFileByUrl = (url: string, fileName: string) => {
   link.click();
 };
 
-const StackedLineGraph = defineAsyncComponent(
-  () => import("@/components/echarts/stackedLineGraph.vue"),
+const ParamTrendCompareChart = defineAsyncComponent(
+  () => import("@/components/echarts/ParamTrendCompareChart.vue"),
 );
 
 // 原项目 store 不存在，使用本地默认值替代原 globalStore。
@@ -431,19 +409,26 @@ const vcConfigName = computed(() => {
 });
 
 const paramCodes = computed(() => {
-  return timeDataList.value?.map((it) => it.paramCode);
+  return comparisonParamCodes.value;
 });
 
 const chartRef = ref();
 // 原始时序列表
 const timeDataList = ref<ParamsTimeData[]>([]);
 const chartLoading = ref(false);
+const chartMode = ref<ChartMode>("trend");
+const handleModeChange = (mode: ChartMode) => {
+  chartMode.value = mode;
+};
 
 const activeStage = ref("");
 const lastActiveStage = ref("");
 const paramList = ref<any[]>([]);
 const selectedParamCodes = ref<any[]>([]);
+const comparisonParamCodes = ref<string[]>([]);
+const pendingParamCodes = ref<string[]>([]);
 const MAX_LEFT_AXIS_PARAM_COUNT = 5;
+const MAX_COMPARE_PARAM_COUNT = 20;
 // 参数详情抽屉
 const paramDetailShow = ref<boolean>(false);
 // 参数详情数据
@@ -459,6 +444,35 @@ const stagedParamList = computed(() =>
     };
   }),
 );
+
+const comparisonParams = computed(() => {
+  const paramMap = new Map(
+    paramList.value.map((item) => [item.paramCode, item]),
+  );
+  const dataMap = new Map(
+    timeDataList.value.map((item) => [item.paramCode, item]),
+  );
+  return comparisonParamCodes.value.map((paramCode) => {
+    const param = paramMap.get(paramCode) || {};
+    const dataItem = dataMap.get(paramCode);
+    const values = (dataItem?.dataList || [])
+      .map((point) => Number(point.value))
+      .filter(Number.isFinite);
+    return {
+      ...param,
+      paramCode,
+      paramName: dataItem?.paramName || param.paramName || "",
+      paramUnit: dataItem?.paramUnit ?? param.paramUnit ?? "",
+      min: values.length ? Math.min(...values) : null,
+      max: values.length ? Math.max(...values) : null,
+    };
+  });
+});
+
+const formatRangeValue = (value: number | null, unit = "") =>
+  isNil(value)
+    ? "--"
+    : `${Number(value).toFixed(2)}${unit ? ` ${unit}` : ""}`;
 
 const websocketEcharts = (newData: ParamsTimeData[]) => {
   const data: ParamsTimeData[] = [...timeDataList.value];
@@ -596,46 +610,68 @@ useRefreshRequest({
   },
 });
 
-const handleSelectParamBox = async (item) => {
-  console.log("handleSelectParamBox", item);
-  if (!selectedParamCodes.value.includes(item.paramCode)) {
-    if (
-      !referenceParamCode.value &&
-      selectedParamCodes.value.length >= MAX_LEFT_AXIS_PARAM_COUNT
-    ) {
-      ElMessage.warning("最多只能选择5个，请先取消一个已选项后再添加");
-      return;
-    }
-    selectedParamCodes.value.push(item.paramCode);
-  } else {
-    selectedParamCodes.value = selectedParamCodes.value.filter(
-      (it) => it !== item.paramCode,
-    );
+const addComparisonParamCodes = async (codes: string[]) => {
+  const available = Array.from(new Set(codes)).filter(
+    (code) => code && !comparisonParamCodes.value.includes(code),
+  );
+  const remaining =
+    MAX_COMPARE_PARAM_COUNT - comparisonParamCodes.value.length;
+  if (remaining <= 0) {
+    ElMessage.warning("最多只能添加20个对比参数");
+    return;
   }
+  const accepted = available.slice(0, remaining);
+  if (accepted.length < available.length) {
+    ElMessage.warning("最多只能添加20个对比参数");
+  }
+  if (!accepted.length) return;
+  comparisonParamCodes.value.push(...accepted);
+  accepted.forEach((code) => {
+    if (
+      selectedParamCodes.value.length < MAX_LEFT_AXIS_PARAM_COUNT &&
+      !selectedParamCodes.value.includes(code)
+    ) {
+      selectedParamCodes.value.push(code);
+    }
+  });
   await getParamsTimeDataByProcedureId(false);
 };
 
-//根据参数的状态修改class
-const getVcMosaicStatus = (item) => {
-  const classNames = ["mosaic-box"];
-  if (item.hasAlarm) {
-    classNames.push("mosaic-box-red");
+const handleAddComparisonParams = async () => {
+  if (!pendingParamCodes.value.length) {
+    ElMessage.warning("请先选择要添加对比的参数");
+    return;
   }
-  if (selectedParamCodes.value.includes(item.paramCode)) {
-    classNames.push("mosaic-box-selected");
+  await addComparisonParamCodes(pendingParamCodes.value);
+  pendingParamCodes.value = [];
+};
+
+const toggleComparisonParam = (paramCode: string) => {
+  if (selectedParamCodes.value.includes(paramCode)) {
+    selectedParamCodes.value = selectedParamCodes.value.filter(
+      (code) => code !== paramCode,
+    );
+    return;
   }
-  return classNames.join(" ");
+  if (selectedParamCodes.value.length >= MAX_LEFT_AXIS_PARAM_COUNT) {
+    ElMessage.warning("最多只能选择5个，请先取消一个已选项后再添加");
+    return;
+  }
+  selectedParamCodes.value.push(paramCode);
 };
 
 // 根据所选阶段设置已选paramCodes
 const setSelectedParamCodes = () => {
-  const paramCodes =
+  const stageParamCodes =
     stagedParamList.value
       .find((it) => it.stageOrder === activeStage.value)
       ?.params?.map((ele) => ele.paramCode) || [];
-  selectedParamCodes.value = referenceParamCode.value
-    ? paramCodes
-    : paramCodes.slice(0, MAX_LEFT_AXIS_PARAM_COUNT);
+  comparisonParamCodes.value = stageParamCodes;
+  selectedParamCodes.value = stageParamCodes.slice(
+    0,
+    MAX_LEFT_AXIS_PARAM_COUNT,
+  );
+  pendingParamCodes.value = [];
 };
 
 // 收缩栏始终有一个打开
@@ -685,7 +721,7 @@ async function getParamList(isFirst?: boolean) {
 
 // 根据规程ID批量查询参数的时序数据
 const getParamsTimeDataByProcedureId = async (isFirst) => {
-  if (!selectedParamCodes.value.length) {
+  if (!comparisonParamCodes.value.length) {
     timeDataList.value = [];
     chartLoading.value = false;
     return;
@@ -698,7 +734,7 @@ const getParamsTimeDataByProcedureId = async (isFirst) => {
     //   order: "paramUnit",
     // });
     const res = await batchGetParamDataWithTimeRange({
-      paramCodesList: selectedParamCodes.value,
+      paramCodesList: comparisonParamCodes.value,
       unitId: unitId.value,
       timeRange: selectTime.value || "",
       order: "paramUnit",
@@ -852,6 +888,13 @@ onMounted(async () => {
       width: 120px;
     }
 
+    .chart-operate0 {
+      position: absolute;
+      top: -50px;
+      right: 344px;
+      z-index: 10;
+    }
+
     .chart-operate2 {
       position: absolute;
       top: -50px;
@@ -877,6 +920,36 @@ onMounted(async () => {
     width: 100%;
     overflow: auto;
     margin-bottom: 10px;
+
+    .param-list-title {
+      color: #fff;
+      font-size: 13px;
+    }
+
+    .compare-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 8px 0 16px;
+
+      .compare-select {
+        width: 420px;
+      }
+
+      .compare-count {
+        margin-left: auto;
+        color: #8d9bb3;
+        font-size: 12px;
+      }
+    }
+
+    .compare-title {
+      margin-bottom: 10px;
+      padding-left: 8px;
+      color: #fff;
+      font-size: 14px;
+      border-left: 4px solid #409eff;
+    }
 
     .dark-collapse-wrap {
       background: transparent;
@@ -985,6 +1058,35 @@ onMounted(async () => {
           overflow: hidden;
           text-overflow: ellipsis;
         }
+      }
+    }
+
+    .system-list.compare-list {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      max-height: none;
+      padding: 0 10px 16px;
+
+      .mosaic-box {
+        height: 44px;
+      }
+
+      .mosaic-box-unselected {
+        background: #2f8ee5;
+      }
+
+      .mosaic-box-selected {
+        color: #1f2937;
+        background: #d5d9df;
+      }
+
+      .compare-range {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 5px;
+        color: #b8c2d4;
+        font-size: 11px;
+        white-space: nowrap;
       }
     }
   }

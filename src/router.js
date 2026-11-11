@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import RecipientGroupPage from './views/RecipientGroupPage.vue'
 import MonitorPage from './views/MonitorPage.vue'
+import ParamTrendComparePage from './views/ParamTrendComparePage.vue'
 
 // 其他演示组件暂不参与路由，需要时再取消注释：
 // import RichTextEditor from './components/RichTextEditor.vue'
@@ -34,6 +35,11 @@ const router = createRouter({
       path: '/monitor',
       name: 'monitor-page',
       component: MonitorPage,
+    },
+    {
+      path: '/param-trend-compare',
+      name: 'param-trend-compare',
+      component: ParamTrendComparePage,
     },
     {
       path: '/stacked-line-graph',
