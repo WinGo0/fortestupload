@@ -2,6 +2,9 @@ import { createRouter, createWebHistory } from 'vue-router'
 import RecipientGroupPage from './views/RecipientGroupPage.vue'
 import MonitorPage from './views/MonitorPage.vue'
 import ParamTrendComparePage from './views/ParamTrendComparePage.vue'
+import SchemeStepDrawer from './components/SchemeStepDrawer.vue'
+import StageBuilder from './components/StageBuilder.vue'
+import UserTablePage from './views/UserTablePage.vue'
 
 // 其他演示组件暂不参与路由，需要时再取消注释：
 // import RichTextEditor from './components/RichTextEditor.vue'
@@ -40,6 +43,21 @@ const router = createRouter({
       path: '/param-trend-compare',
       name: 'param-trend-compare',
       component: ParamTrendComparePage,
+    },
+    {
+      path: '/user-table',
+      name: 'user-table',
+      component: UserTablePage,
+    },
+    {
+      path: '/scheme-mode',
+      name: 'scheme-mode',
+      component: SchemeStepDrawer,
+    },
+    {
+      path: '/scheme-page',
+      name: 'scheme-page',
+      component: StageBuilder,
     },
     {
       path: '/stacked-line-graph',
