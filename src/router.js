@@ -19,11 +19,11 @@ const router = createRouter({
       path: '/',
       redirect: '/monitor',
     },
-    // {
-    //   path: '/',
-    //   name: 'recipient-group',
-    //   component: RecipientGroupPage,
-    // },
+    {
+      path: '/recipient-group',
+      name: 'recipient-group',
+      component: RecipientGroupPage,
+    },
     // {
     //   path: '/',
     //   name: 'rich-text-editor',

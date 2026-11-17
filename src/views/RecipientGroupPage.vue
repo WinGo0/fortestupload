@@ -6,9 +6,19 @@
           <h3>收件人分组</h3>
           <span>{{ groupCount }}个分组</span>
         </div>
-        <el-button type="primary" size="small" @click="groupDialog = true">
-          新建分组
-        </el-button>
+        <div class="panel-actions">
+          <el-button type="primary" size="small" @click="groupDialog = true">
+            新建分组
+          </el-button>
+          <el-button
+            type="danger"
+            size="small"
+            :disabled="activeGroups.length === 0"
+            @click="batchDeleteGroups"
+          >
+            批量删除
+          </el-button>
+        </div>
       </div>
 
       <div class="search-row">
@@ -23,8 +33,16 @@
           :class="{ active: activeGroup.name === group.name }"
           @click="activeGroup = group"
         >
-          <span>{{ group.name }}</span>
-          <span>{{ group.total }}</span>
+          <span class="group-name">
+            <el-checkbox
+              class="group-checkbox"
+              :model-value="activeGroups.includes(group)"
+              :disabled="group.name === '全部联系人'"
+              @click.stop="toggleGroupSelection(group)"
+            />
+            <span>{{ group.name }}</span>
+          </span>
+          <span class="group-total">{{ group.total }}</span>
         </button>
       </div>
     </el-col>
@@ -97,6 +115,7 @@ const contacts = [
 ]
 
 const activeGroup = ref(groups[0])
+const activeGroups = ref([])
 const groupKeyword = ref('')
 const contactKeyword = ref('')
 const groupCount = ref(5)
@@ -122,6 +141,24 @@ const filteredContacts = computed(() => {
       ),
   )
 })
+
+const toggleGroupSelection = (group) => {
+  if (group.name === '全部联系人') return
+  const selectedIndex = activeGroups.value.findIndex((item) => item.name === group.name)
+  if (selectedIndex >= 0) {
+    activeGroups.value.splice(selectedIndex, 1)
+  } else {
+    activeGroups.value.push(group)
+  }
+}
+
+const batchDeleteGroups = () => {
+  const selectedNames = new Set(activeGroups.value.map((group) => group.name))
+  groups.splice(0, groups.length, ...groups.filter((group) => !selectedNames.has(group.name)))
+  groupCount.value -= selectedNames.size
+  activeGroups.value = []
+  if (selectedNames.has(activeGroup.value.name)) activeGroup.value = groups[0]
+}
 
 const createGroup = async () => {
   await groupFormRef.value.validate()
@@ -181,6 +218,11 @@ const createGroup = async () => {
   color: #a8abb2;
 }
 
+.panel-actions {
+  display: flex;
+  gap: 8px;
+}
+
 .search-row,
 .contact-tools {
   display: flex;
@@ -213,7 +255,17 @@ const createGroup = async () => {
   cursor: pointer;
 }
 
-.group-list button span:last-child {
+.group-name {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.group-checkbox {
+  margin-right: 4px;
+}
+
+.group-list .group-total {
   color: #8d9199;
 }
 
