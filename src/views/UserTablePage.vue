@@ -1,5 +1,5 @@
 <template>
-  <el-table :data="users" border>
+  <el-table ref="tableRef" :data="users" border>
     <el-table-column type="index" label="序号" width="70" />
     <el-table-column prop="name" label="姓名" />
     <el-table-column prop="age" label="年纪" />
@@ -15,7 +15,8 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import Sortable from 'sortablejs'
 
 const users = ref([
   { name: '张三', age: 20, gender: '男' },
@@ -24,4 +25,26 @@ const users = ref([
   { name: '赵六', age: 28, gender: '女' },
   { name: '孙七', age: 30, gender: '男' },
 ])
+
+const tableRef = ref()
+let sortable
+
+onMounted(() => {
+  const header = tableRef.value.$el.querySelector(
+    '.el-table__header-wrapper thead tr',
+  )
+  sortable = Sortable.create(header, {
+    animation: 150,
+    onEnd: ({ oldIndex, newIndex }) => {
+      if (oldIndex === newIndex) return
+      const store = tableRef.value.store
+      const columns = store.states._columns.value
+      columns.splice(newIndex, 0, columns.splice(oldIndex, 1)[0])
+      store.updateColumns()
+      nextTick(() => tableRef.value.doLayout())
+    },
+  })
+})
+
+onBeforeUnmount(() => sortable?.destroy())
 </script>
