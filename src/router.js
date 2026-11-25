@@ -5,6 +5,7 @@ import ParamTrendComparePage from './views/ParamTrendComparePage.vue'
 import SchemeStepDrawer from './components/SchemeStepDrawer.vue'
 import StageBuilder from './components/StageBuilder.vue'
 import UserTablePage from './views/UserTablePage.vue'
+import AuditRecipientSelector from './components/AuditRecipientSelector.vue'
 
 // 其他演示组件暂不参与路由，需要时再取消注释：
 // import RichTextEditor from './components/RichTextEditor.vue'
@@ -48,6 +49,11 @@ const router = createRouter({
       path: '/user-table',
       name: 'user-table',
       component: UserTablePage,
+    },
+    {
+      path: '/audit-recipient',
+      name: 'audit-recipient',
+      component: AuditRecipientSelector,
     },
     {
       path: '/scheme-mode',
