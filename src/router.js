@@ -6,6 +6,7 @@ import SchemeStepDrawer from './components/SchemeStepDrawer.vue'
 import StageBuilder from './components/StageBuilder.vue'
 import UserTablePage from './views/UserTablePage.vue'
 import AuditRecipientSelector from './components/AuditRecipientSelector.vue'
+import ImageFolderUpload from './components/ImageFolderUpload.vue'
 
 // 其他演示组件暂不参与路由，需要时再取消注释：
 // import RichTextEditor from './components/RichTextEditor.vue'
@@ -64,6 +65,11 @@ const router = createRouter({
       path: '/scheme-page',
       name: 'scheme-page',
       component: StageBuilder,
+    },
+    {
+      path: '/image-folder-upload',
+      name: 'image-folder-upload',
+      component: ImageFolderUpload,
     },
     {
       path: '/stacked-line-graph',
