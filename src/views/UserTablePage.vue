@@ -1,22 +1,43 @@
 <template>
   <el-table ref="tableRef" :data="users" border>
     <el-table-column type="index" label="序号" width="70" fixed="left" />
-    <el-table-column prop="name" label="姓名" />
-    <el-table-column prop="age" label="年纪" />
-    <el-table-column prop="gender" label="性别" />
-    <el-table-column prop="department" label="部门" />
-    <el-table-column prop="phone" label="手机号" width="130" />
-    <el-table-column prop="email" label="邮箱" min-width="200" />
-    <el-table-column prop="address" label="地址" min-width="220" />
-    <el-table-column prop="employeeNo" label="工号" width="100" />
-    <el-table-column prop="position" label="职位" width="120" />
-    <el-table-column prop="education" label="学历" width="80" />
-    <el-table-column prop="hireDate" label="入职日期" width="110" />
-    <el-table-column prop="office" label="办公地点" width="100" />
-    <el-table-column prop="status" label="员工状态" width="100" />
-    <el-table-column prop="manager" label="直属上级" width="100" />
-    <el-table-column prop="remark" label="备注" min-width="180" />
-    <el-table-column label="操作" width="100" fixed="right">
+    <el-table-column v-if="isVisible('name')" prop="name" label="姓名" />
+    <el-table-column v-if="isVisible('age')" prop="age" label="年纪" />
+    <el-table-column v-if="isVisible('gender')" prop="gender" label="性别" />
+    <el-table-column v-if="isVisible('department')" prop="department" label="部门" />
+    <el-table-column v-if="isVisible('phone')" prop="phone" label="手机号" width="130" />
+    <el-table-column v-if="isVisible('email')" prop="email" label="邮箱" min-width="200" />
+    <el-table-column v-if="isVisible('address')" prop="address" label="地址" min-width="220" />
+    <el-table-column v-if="isVisible('employeeNo')" prop="employeeNo" label="工号" width="100" />
+    <el-table-column v-if="isVisible('position')" prop="position" label="职位" width="120" />
+    <el-table-column v-if="isVisible('education')" prop="education" label="学历" width="80" />
+    <el-table-column v-if="isVisible('hireDate')" prop="hireDate" label="入职日期" width="110" />
+    <el-table-column v-if="isVisible('office')" prop="office" label="办公地点" width="100" />
+    <el-table-column v-if="isVisible('status')" prop="status" label="员工状态" width="100" />
+    <el-table-column v-if="isVisible('manager')" prop="manager" label="直属上级" width="100" />
+    <el-table-column v-if="isVisible('remark')" prop="remark" label="备注" min-width="180" />
+    <el-table-column label="操作" width="150" fixed="right">
+      <template #header>
+        <div class="operation-header">
+          <span>操作</span>
+          <el-popover placement="bottom-end" :width="150" trigger="click">
+            <template #reference>
+              <el-button link type="primary" size="small" :icon="Setting">
+                列设置
+              </el-button>
+            </template>
+            <div class="column-options">
+              <el-checkbox
+                v-for="column in columnOptions"
+                :key="column.prop"
+                v-model="column.visible"
+              >
+                {{ column.label }}
+              </el-checkbox>
+            </div>
+          </el-popover>
+        </div>
+      </template>
       <template #default="{ $index }">
         <el-button link type="danger" @click="users.splice($index, 1)">
           删除
@@ -28,7 +49,29 @@
 
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { Setting } from '@element-plus/icons-vue'
 import Sortable from 'sortablejs'
+
+const columnOptions = ref([
+  { prop: 'name', label: '姓名', visible: true },
+  { prop: 'age', label: '年纪', visible: true },
+  { prop: 'gender', label: '性别', visible: true },
+  { prop: 'department', label: '部门', visible: true },
+  { prop: 'phone', label: '手机号', visible: true },
+  { prop: 'email', label: '邮箱', visible: true },
+  { prop: 'address', label: '地址', visible: true },
+  { prop: 'employeeNo', label: '工号', visible: true },
+  { prop: 'position', label: '职位', visible: true },
+  { prop: 'education', label: '学历', visible: true },
+  { prop: 'hireDate', label: '入职日期', visible: true },
+  { prop: 'office', label: '办公地点', visible: true },
+  { prop: 'status', label: '员工状态', visible: true },
+  { prop: 'manager', label: '直属上级', visible: true },
+  { prop: 'remark', label: '备注', visible: true },
+])
+
+const isVisible = (prop) =>
+  columnOptions.value.find((column) => column.prop === prop)?.visible
 
 const users = ref([
   {
@@ -141,3 +184,30 @@ onMounted(() => {
 
 onBeforeUnmount(() => sortable?.destroy())
 </script>
+
+<style scoped>
+.operation-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.operation-header :deep(.el-button) {
+  margin-left: 0;
+  padding: 0;
+}
+
+.column-options {
+  display: grid;
+  gap: 8px;
+  max-height: 300px;
+  overflow: auto;
+}
+
+.column-options :deep(.el-checkbox) {
+  height: 22px;
+  margin-right: 0;
+}
+</style>
