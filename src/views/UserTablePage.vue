@@ -171,6 +171,8 @@ onMounted(() => {
   sortable = Sortable.create(header, {
     animation: 150,
     filter: '.el-table-fixed-column--left, .el-table-fixed-column--right',
+    onMove: ({ related }) =>
+      !related?.matches('.el-table-fixed-column--left, .el-table-fixed-column--right'),
     onEnd: ({ oldIndex, newIndex }) => {
       if (oldIndex === newIndex) return
       const store = tableRef.value.store
